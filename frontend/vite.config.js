@@ -1,8 +1,7 @@
-import axios from "axios";
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
-  withCredentials: true,
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
 });
-
-export default api;
