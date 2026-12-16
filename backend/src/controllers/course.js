@@ -613,3 +613,34 @@ export const deleteCourse = async (req, res) => {
     });
   }
 };
+
+export const getInstructorCourses = async (req, res) => {
+  try {
+    const instructorId = req.user.id;
+
+    const courses = await Course.find({
+      instructor: instructorId,
+    })
+      .populate("category")
+      .populate({
+        path: "studentEnrolled",
+        select: "firstName lastName email image",
+      })
+      .populate("ratingAndReviews")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      message: "Instructor courses fetched successfully",
+      data: courses,
+    });
+  } catch (error) {
+    console.error("Get instructor courses failed:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch instructor courses",
+    });
+  }
+};

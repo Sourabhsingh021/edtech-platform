@@ -53,6 +53,7 @@ export const updateProfile = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Could not update your profile",
+      error: error.message,
     });
   }
 };

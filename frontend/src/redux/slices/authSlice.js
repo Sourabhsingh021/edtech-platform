@@ -5,12 +5,21 @@ export const loginUser = createAsyncThunk(
   "auth/loginUser",
   async (credentials, { rejectWithValue }) => {
     try {
-      const response = await login(credentials);
+      // Step 1: Login
+      await login(credentials);
+
+      // Step 2: Fetch complete user details
+      const response = await getUserDetails();
+
+      // Step 3: Return complete user to Redux
       return response.user;
+
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || "Login Failed");
+      return rejectWithValue(
+        error.response?.data?.message || "Login Failed"
+      );
     }
-  },
+  }
 );
 
 export const getUser = createAsyncThunk(

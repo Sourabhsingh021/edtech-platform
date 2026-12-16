@@ -44,9 +44,15 @@ const Login = () => {
 
       toast.success("Welcome back!");
 
-      // Temporary destination until dashboard routes are implemented.
-      navigate("/");
-
+      if (user.accountType === "instructor") {
+        navigate("/instructor/profile", { replace: true });
+      } else if (user.accountType === "student") {
+        navigate("/student/dashboard", { replace: true });
+      } else if (user.accountType === "admin") {
+        navigate("/admin/dashboard", { replace: true });
+      } else {
+        navigate("/", { replace: true });
+      }
     } catch (error) {
       toast.error(
         typeof error === "string"
@@ -68,10 +74,8 @@ const Login = () => {
       <AuthNavbar />
 
       <main className="mx-auto grid min-h-[calc(100vh-73px)] max-w-7xl items-center gap-12 px-5 py-12 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-16">
-
         {/* Login Form */}
         <section className="mx-auto w-full max-w-xl">
-
           <div className="mb-9">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-yellow-400/20 bg-yellow-400/10 px-3 py-1.5 text-xs font-medium text-yellow-300">
               <Sparkles size={14} />
@@ -83,12 +87,12 @@ const Login = () => {
             </h1>
 
             <p className="mt-3 text-sm leading-6 text-slate-400 sm:text-base">
-              Continue your learning journey and pick up right where you left off.
+              Continue your learning journey and pick up right where you left
+              off.
             </p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-
             {/* Email */}
             <div>
               <label
@@ -209,15 +213,12 @@ const Login = () => {
 
         {/* Right Visual Panel */}
         <aside className="relative hidden min-h-155 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14243B] via-[#101B2E] to-[#17243A] p-10 lg:flex">
-
           <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-yellow-400/10 blur-3xl" />
           <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl" />
 
           <div className="relative z-10 max-w-md">
-
             <div className="mb-10 flex items-center justify-center">
               <div className="relative flex h-64 w-64 items-center justify-center rounded-full border border-yellow-400/20 bg-yellow-400/5">
-
                 <div className="flex h-48 w-48 items-center justify-center rounded-full border border-white/10 bg-[#17263D] shadow-2xl">
                   <GraduationCap
                     size={100}
@@ -244,37 +245,30 @@ const Login = () => {
               <h2 className="text-3xl font-bold leading-tight text-white">
                 Your next chapter
                 <br />
-                <span className="text-yellow-400">
-                  starts here.
-                </span>
+                <span className="text-yellow-400">starts here.</span>
               </h2>
 
               <p className="mx-auto mt-5 max-w-sm text-sm leading-7 text-slate-400">
-                Access your courses, track your progress, and keep building
-                the skills that move your career forward.
+                Access your courses, track your progress, and keep building the
+                skills that move your career forward.
               </p>
             </div>
 
             <div className="mt-9 grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                <p className="text-2xl font-bold text-yellow-400">
-                  Learn
-                </p>
+                <p className="text-2xl font-bold text-yellow-400">Learn</p>
                 <p className="mt-1 text-xs text-slate-400">
                   Something new every day
                 </p>
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                <p className="text-2xl font-bold text-yellow-400">
-                  Achieve
-                </p>
+                <p className="text-2xl font-bold text-yellow-400">Achieve</p>
                 <p className="mt-1 text-xs text-slate-400">
                   Turn skills into success
                 </p>
               </div>
             </div>
-
           </div>
         </aside>
       </main>
