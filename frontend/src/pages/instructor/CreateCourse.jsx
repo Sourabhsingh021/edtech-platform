@@ -139,15 +139,13 @@ const CreateCourse = () => {
 
       const response = await createCourse(courseData);
 
-      if (!response.success) {
-        throw new Error(response.message || "Course creation failed");
+      if (response.success) {
+        toast.success("Course details saved successfully!");
+
+        const courseId = response.data._id;
+
+        navigate(`/instructor/course-builder/${courseId}`);
       }
-
-      toast.success("Course created successfully!");
-
-      // For now, return to the instructor dashboard.
-      // We'll connect this to the Course Builder in the next step.
-      navigate("/instructor/dashboard");
     } catch (error) {
       toast.error(
         error.response?.data?.message ||

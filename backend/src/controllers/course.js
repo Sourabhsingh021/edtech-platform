@@ -10,6 +10,7 @@ import { SubSection } from "../models/subSection.js";
 import mongoose from "mongoose";
 import { withTransaction } from "../utils/withTransaction.js";
 import { Section } from "../models/section.js";
+import {CourseProgress} from "../models/courseProgress.js"
 
 export const createCourse = async (req, res) => {
   let thumbnailImage;
@@ -180,7 +181,9 @@ export const createCourse = async (req, res) => {
 
 export const getAllCourses = async (req, res) => {
   try {
-    const courses = await Course.find({})
+    const courses = await Course.find({
+      status: "Published",
+    })
       .populate({
         path: "instructor",
         select: "-password",
@@ -214,25 +217,16 @@ export const getAllCourses = async (req, res) => {
   }
 };
 
-
 export const updateCourse = async (req, res) => {
   let thumbnailImage;
   let databaseUpdateSucceeded = false;
 
   try {
-    const {
-      courseId,
-      courseName,
-      courseDescription,
-      price,
-      categoryId,
-    } = req.body;
+    const { courseId, courseName, courseDescription, price, categoryId } =
+      req.body;
 
     // Validate course ID
-    if (
-      typeof courseId !== "string" ||
-      !mongoose.isValidObjectId(courseId)
-    ) {
+    if (typeof courseId !== "string" || !mongoose.isValidObjectId(courseId)) {
       return res.status(400).json({
         success: false,
         message: "A valid course ID is required",
@@ -264,10 +258,7 @@ export const updateCourse = async (req, res) => {
 
     // Course name
     if (courseName !== undefined) {
-      if (
-        typeof courseName !== "string" ||
-        !courseName.trim()
-      ) {
+      if (typeof courseName !== "string" || !courseName.trim()) {
         return res.status(400).json({
           success: false,
           message: "Course name must be a non-empty string",
@@ -279,10 +270,7 @@ export const updateCourse = async (req, res) => {
 
     // Course description
     if (courseDescription !== undefined) {
-      if (
-        typeof courseDescription !== "string" ||
-        !courseDescription.trim()
-      ) {
+      if (typeof courseDescription !== "string" || !courseDescription.trim()) {
         return res.status(400).json({
           success: false,
           message: "Course description must be a non-empty string",
@@ -315,9 +303,7 @@ export const updateCourse = async (req, res) => {
 
       try {
         categoryIds =
-          typeof categoryId === "string"
-            ? JSON.parse(categoryId)
-            : categoryId;
+          typeof categoryId === "string" ? JSON.parse(categoryId) : categoryId;
       } catch {
         return res.status(400).json({
           success: false,
@@ -325,10 +311,7 @@ export const updateCourse = async (req, res) => {
         });
       }
 
-      if (
-        !Array.isArray(categoryIds) ||
-        categoryIds.length === 0
-      ) {
+      if (!Array.isArray(categoryIds) || categoryIds.length === 0) {
         return res.status(400).json({
           success: false,
           message: "At least one category is required",
@@ -337,9 +320,7 @@ export const updateCourse = async (req, res) => {
 
       if (
         categoryIds.some(
-          (id) =>
-            typeof id !== "string" ||
-            !mongoose.isValidObjectId(id),
+          (id) => typeof id !== "string" || !mongoose.isValidObjectId(id),
         ) ||
         new Set(categoryIds.map((id) => id.toLowerCase())).size !==
           categoryIds.length
@@ -366,15 +347,12 @@ export const updateCourse = async (req, res) => {
 
     // Upload a new thumbnail only if supplied
     if (req.files?.thumbnail) {
-      thumbnailImage = await uploadFileToCloudinary(
-        req.files.thumbnail,
-        {
-          folder: process.env.FOLDER_NAME,
-          resourceType: "image",
-          height: 300,
-          quality: "auto",
-        },
-      );
+      thumbnailImage = await uploadFileToCloudinary(req.files.thumbnail, {
+        folder: process.env.FOLDER_NAME,
+        resourceType: "image",
+        height: 300,
+        quality: "auto",
+      });
 
       updatedData.thumbnail = thumbnailImage.secure_url;
       updatedData.thumbnailPublicId = thumbnailImage.public_id;
@@ -439,15 +417,9 @@ export const updateCourse = async (req, res) => {
       thumbnailImage.public_id !== course.thumbnailPublicId
     ) {
       try {
-        await deleteFileFromCloudinary(
-          course.thumbnailPublicId,
-          "image",
-        );
+        await deleteFileFromCloudinary(course.thumbnailPublicId, "image");
       } catch (cleanupError) {
-        console.error(
-          "Old thumbnail cleanup failed:",
-          cleanupError,
-        );
+        console.error("Old thumbnail cleanup failed:", cleanupError);
       }
     }
 
@@ -462,15 +434,9 @@ export const updateCourse = async (req, res) => {
     // If the DB update did not succeed, clean up the new upload
     if (!databaseUpdateSucceeded && thumbnailImage?.public_id) {
       try {
-        await deleteFileFromCloudinary(
-          thumbnailImage.public_id,
-          "image",
-        );
+        await deleteFileFromCloudinary(thumbnailImage.public_id, "image");
       } catch (cleanupError) {
-        console.error(
-          "New thumbnail cleanup failed:",
-          cleanupError,
-        );
+        console.error("New thumbnail cleanup failed:", cleanupError);
       }
     }
 
@@ -480,7 +446,6 @@ export const updateCourse = async (req, res) => {
     });
   }
 };
-
 
 export const deleteCourse = async (req, res) => {
   try {
@@ -641,6 +606,212 @@ export const getInstructorCourses = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch instructor courses",
+    });
+  }
+};
+
+export const publishCourse = async (req, res) => {
+  try {
+    const { courseId } = req.body;
+
+    if (!mongoose.isValidObjectId(courseId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid course ID is required",
+      });
+    }
+
+    const course = await Course.findOne({
+      _id: courseId,
+      instructor: req.user.id,
+    }).populate({
+      path: "courseContent",
+      populate: {
+        path: "subSection",
+      },
+    });
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found",
+      });
+    }
+
+    // Check whether course has sections
+    if (!course.courseContent.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Add at least one section before publishing",
+      });
+    }
+
+    // Check whether course has lessons
+    const hasLessons = course.courseContent.some(
+      (section) => section.subSection.length > 0,
+    );
+
+    if (!hasLessons) {
+      return res.status(400).json({
+        success: false,
+        message: "Add at least one lesson before publishing",
+      });
+    }
+
+    course.status = "Published";
+    await course.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Course published successfully",
+      data: course,
+    });
+  } catch (error) {
+    console.error("Publish course error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not publish course",
+    });
+  }
+};
+
+export const getCourseDetails = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+
+    if (
+      typeof courseId !== "string" ||
+      !mongoose.isValidObjectId(courseId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid course ID is required",
+      });
+    }
+
+    const course = await Course.findOne({
+      _id: courseId,
+      instructor: req.user.id,
+    })
+      .populate({
+        path: "courseContent",
+        populate: {
+          path: "subSection",
+        },
+      })
+      .populate("category")
+      .lean();
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Course details fetched successfully",
+      data: course,
+    });
+  } catch (error) {
+    console.error("Get course details error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not fetch course details",
+    });
+  }
+};
+
+export const getStudentCourses = async (req, res) => {
+  try {
+    const studentId = req.user.id;
+
+    // Fetch courses enrolled by the logged-in student
+    const student = await User.findById(studentId)
+      .select("courses")
+      .lean();
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found",
+      });
+    }
+
+    const courses = await Course.find({
+      _id: { $in: student.courses },
+      status: "Published",
+    })
+      .populate({
+        path: "instructor",
+        select: "firstName lastName image",
+      })
+      .populate("category")
+      .populate({
+        path: "courseContent",
+        populate: {
+          path: "subSection",
+        },
+      })
+      .populate("ratingAndReviews")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Fetch progress for all enrolled courses
+    const courseIds = courses.map((course) => course._id);
+
+    const progressRecords = await CourseProgress.find({
+      userID: studentId,
+      courseID: { $in: courseIds },
+    }).lean();
+
+    const progressMap = new Map(
+      progressRecords.map((progress) => [
+        progress.courseID.toString(),
+        progress,
+      ]),
+    );
+
+    const coursesWithProgress = courses.map((course) => {
+      const progress = progressMap.get(course._id.toString());
+
+      const totalLessons = course.courseContent.reduce(
+        (total, section) => total + section.subSection.length,
+        0,
+      );
+
+      const completedLessons = progress?.completedVideos?.length || 0;
+
+      const progressPercentage =
+        totalLessons > 0
+          ? Math.min(
+              Math.round((completedLessons / totalLessons) * 100),
+              100,
+            )
+          : 0;
+
+      return {
+        ...course,
+        totalLessons,
+        completedLessons,
+        progressPercentage,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Student courses fetched successfully",
+      data: coursesWithProgress,
+    });
+  } catch (error) {
+    console.error("Get student courses failed:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch student courses",
     });
   }
 };

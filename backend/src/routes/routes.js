@@ -17,7 +17,10 @@ import {
   deleteCourse,
   getAllCourses,
   getInstructorCourses,
+  getCourseDetails,
   updateCourse,
+  publishCourse,
+  getStudentCourses,
 } from "../controllers/course.js";
 import {
   createSection,
@@ -29,7 +32,8 @@ import {
   deleteSubSection,
   updateSubSection,
 } from "../controllers/subSection.js";
-import { capturePayment } from "../controllers/payment.js";
+import { capturePayment, verifyPayment } from "../controllers/payment.js";
+import { getInstructorEarnings } from "../controllers/payment.js";
 import {
   createRatingAndReview,
   deleteRatingAndReview,
@@ -37,6 +41,12 @@ import {
 } from "../controllers/ratingAndReview.js";
 import { deleteAccount, updateProfile } from "../controllers/profile.js";
 import { getUserDetails } from "../controllers/user.js";
+import {
+  getCourseProgress,
+  getEnrolledCourseDetails,
+  toggleCourseProgress,
+  updateCourseProgress,
+} from "../controllers/courseProgress.js";
 
 const router = express.Router();
 
@@ -61,6 +71,9 @@ router.patch("/updateCourse", auth, isInstructor, updateCourse);
 router.post("/deleteCourse", auth, isInstructor, deleteCourse);
 router.get("/getAllCourses", getAllCourses);
 router.get("/getInstructorCourses", auth, isInstructor, getInstructorCourses);
+router.patch("/publishCourse", auth, isInstructor, publishCourse);
+router.get("/getCourseDetails/:courseId", auth, isInstructor, getCourseDetails);
+router.get("/getStudentCourses", auth, isStudent, getStudentCourses);
 
 //section
 router.post("/createSection", auth, isInstructor, createSection);
@@ -74,6 +87,7 @@ router.delete("/deleteSubSection", auth, isInstructor, deleteSubSection);
 
 //payments
 router.post("/capture-payment", auth, isStudent, capturePayment);
+router.post("/verify-payment", auth, isStudent, verifyPayment);
 
 //rating and review
 router.post(
@@ -88,4 +102,17 @@ router.delete("/reviews/:reviewId", auth, isStudent, deleteRatingAndReview);
 //fetch user details
 router.get("/me", auth, getUserDetails);
 
+//course progress
+router.get(
+  "/getEnrolledCourseDetails/:courseId",
+  auth,
+  isStudent,
+  getEnrolledCourseDetails,
+);
+
+router.post("/updateCourseProgress", auth, isStudent, updateCourseProgress);
+router.get("/getCourseProgress/:courseId", auth, isStudent, getCourseProgress);
+router.patch("/toggleCourseProgress", auth, isStudent, toggleCourseProgress);
+
+router.get("/getInstructorEarnings", auth, isInstructor, getInstructorEarnings);
 export default router;

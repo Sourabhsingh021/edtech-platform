@@ -45,7 +45,7 @@ const courseSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    
+
     thumbnailPublicId: {
       type: String,
       trim: true,
@@ -65,6 +65,12 @@ const courseSchema = new mongoose.Schema(
         ref: "User",
       },
     ],
+
+    status: {
+      type: String,
+      enum: ["Draft", "Published"],
+      default: "Draft",
+    },
   },
   { timestamps: true },
 );

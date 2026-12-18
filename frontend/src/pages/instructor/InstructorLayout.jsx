@@ -23,7 +23,7 @@ import { logoutUser } from "../../redux/slices/authSlice";
 const navigation = [
   { name: "My Profile", path: "/instructor/profile", icon: UserRound },
   { name: "Dashboard", path: "/instructor/dashboard", icon: LayoutDashboard },
-  { name: "My Courses", path: "/instructor/courses", icon: BookOpen },
+  { name: "My Courses", path: "/instructor/my-courses", icon: BookOpen },
   { name: "Add Course", path: "/instructor/create-course", icon: PlusCircle },
 ];
 

@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-import AuthNavbar from "../../components/common/AuthNavbar.jsx";
 import { sendOTP } from "../../services/authService";
 
 const Signup = () => {
@@ -77,7 +76,6 @@ const Signup = () => {
 
   return (
     <div className="min-h-screen bg-[#080F1D]">
-      <AuthNavbar />
 
       <main className="mx-auto grid min-h-[calc(100vh-73px)] max-w-7xl items-center gap-12 px-5 py-12 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-16">
         {/* Signup form */}

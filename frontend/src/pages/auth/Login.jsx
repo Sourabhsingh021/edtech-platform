@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-import AuthNavbar from "../../components/common/AuthNavbar";
 import { loginUser } from "../../redux/slices/authSlice";
 
 const Login = () => {
@@ -71,7 +70,6 @@ const Login = () => {
 
   return (
     <div className="min-h-screen bg-[#080F1D]">
-      <AuthNavbar />
 
       <main className="mx-auto grid min-h-[calc(100vh-73px)] max-w-7xl items-center gap-12 px-5 py-12 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:py-16">
         {/* Login Form */}
@@ -212,7 +210,7 @@ const Login = () => {
         </section>
 
         {/* Right Visual Panel */}
-        <aside className="relative hidden min-h-155 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14243B] via-[#101B2E] to-[#17243A] p-10 lg:flex">
+        <aside className="relative hidden min-h-155 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-[#14243B] via-[#101B2E] to-[#17243A] p-10 lg:flex">
           <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-yellow-400/10 blur-3xl" />
           <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl" />
 

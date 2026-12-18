@@ -29,3 +29,20 @@ export const changePassword = async (passwordData) => {
   const response = await api.post("/change-password", passwordData);
   return response.data;
 };
+
+export const updateProfile = async (profileData) => {
+  const response = await api.patch("/updateProfile", profileData);
+  return response.data;
+};
+
+// Request password reset link
+export const resetPasswordToken = async (email) => {
+  const response = await api.post("/reset-password-token", { email });
+  return response.data;
+};
+
+// Set a new password using the reset token
+export const resetPassword = async (passwordData) => {
+  const response = await api.post("/reset-password", passwordData);
+  return response.data;
+};

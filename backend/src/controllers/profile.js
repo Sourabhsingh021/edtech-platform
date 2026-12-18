@@ -6,13 +6,23 @@ import { Course } from "../models/course.js";
 
 export const updateProfile = async (req, res) => {
   try {
-    const { dateOfBirth, about, gender, contactNumber } = req.body;
+    const {
+      dateOfBirth,
+      about,
+      gender,
+      contactNumber,
+      headline,
+      expertise,
+      website,
+      linkedin,
+    } = req.body;
+
     const userId = req.user?.id;
 
     if (!userId) {
-      return res.status(404).json({
+      return res.status(401).json({
         success: false,
-        message: "User not found",
+        message: "Unauthorized",
       });
     }
 
@@ -26,7 +36,7 @@ export const updateProfile = async (req, res) => {
     }
 
     const profileDetails = await Profile.findById(
-      userDetails.additionalDetails,
+      userDetails.additionalDetails
     );
 
     if (!profileDetails) {
@@ -36,6 +46,7 @@ export const updateProfile = async (req, res) => {
       });
     }
 
+    // Personal information
     if (dateOfBirth !== undefined) profileDetails.dateOfBirth = dateOfBirth;
     if (about !== undefined) profileDetails.about = about;
     if (gender !== undefined) profileDetails.gender = gender;
@@ -43,13 +54,22 @@ export const updateProfile = async (req, res) => {
       profileDetails.contactNumber = contactNumber;
     }
 
+    // Professional information
+    if (headline !== undefined) profileDetails.headline = headline;
+    if (expertise !== undefined) profileDetails.expertise = expertise;
+    if (website !== undefined) profileDetails.website = website;
+    if (linkedin !== undefined) profileDetails.linkedin = linkedin;
+
     await profileDetails.save();
 
     return res.status(200).json({
       success: true,
       message: "Profile updated successfully",
+      profile: profileDetails,
     });
   } catch (error) {
+    console.error("Update profile failed:", error);
+
     return res.status(500).json({
       success: false,
       message: "Could not update your profile",

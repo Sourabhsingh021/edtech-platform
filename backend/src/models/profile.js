@@ -20,6 +20,28 @@ const profileSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    headline: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+
+    expertise: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
+
+    website: {
+      type: String,
+      trim: true,
+    },
+
+    linkedin: {
+      type: String,
+      trim: true,
+    },
   },
   {
     timestamps: true,

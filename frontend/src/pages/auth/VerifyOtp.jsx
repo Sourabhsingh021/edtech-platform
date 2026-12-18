@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-import AuthNavbar from "../../components/common/AuthNavbar";
 import { signup } from "../../services/authService";
 
 const VerifyOTP = () => {
@@ -85,7 +84,6 @@ const VerifyOTP = () => {
 
   return (
     <div className="min-h-screen bg-[#080F1D]">
-      <AuthNavbar />
 
       <main className="flex min-h-[calc(100vh-73px)] items-center justify-center px-5 py-12 sm:px-8">
         <section className="w-full max-w-lg">
