@@ -70,7 +70,7 @@ const verifyOTP = async (email, otp) => {
   return true;
 };
 
-//signup
+// Signup
 export const signup = async (req, res) => {
   try {
     const {
@@ -116,6 +116,7 @@ export const signup = async (req, res) => {
     }
 
     const existingUser = await User.findOne({ email: normalizedEmail });
+
     if (existingUser) {
       return res.status(409).json({
         success: false,
@@ -124,6 +125,7 @@ export const signup = async (req, res) => {
     }
 
     const isOTPValid = await verifyOTP(normalizedEmail, otp);
+
     if (!isOTPValid) {
       return res.status(401).json({
         success: false,
@@ -149,11 +151,12 @@ export const signup = async (req, res) => {
       additionalDetails: profileData._id,
       image: `https://api.dicebear.com/5.x/initials/svg?seed=${firstName} ${lastName}`,
     });
+
     try {
       await mailSender(
         normalizedEmail,
         "Welcome to SkillBridge - Registration Successful!",
-        registrationSuccessEmail(user.firstName),
+        registrationSuccessEmail(user.firstName)
       );
     } catch (emailError) {
       console.error("Registration success email failed:", emailError);
@@ -172,6 +175,7 @@ export const signup = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+
     return res.status(500).json({
       success: false,
       message: "User cannot be registered. Please try again",
@@ -179,7 +183,7 @@ export const signup = async (req, res) => {
   }
 };
 
-//login
+// Login
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -190,7 +194,9 @@ export const login = async (req, res) => {
         message: "All fields are required",
       });
     }
+
     const normalizedEmail = email.trim().toLowerCase();
+
     const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
@@ -206,16 +212,20 @@ export const login = async (req, res) => {
         id: user._id,
         accountType: user.accountType,
       };
+
       const token = jwt.sign(payload, process.env.JWT_SECRET, {
         expiresIn: "1d",
       });
 
+      const isProduction = process.env.NODE_ENV === "production";
+
       const options = {
-        expires: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
+        expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
         httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
       };
+
       return res.cookie("token", token, options).json({
         success: true,
         message: "logged in successfully",
@@ -235,6 +245,7 @@ export const login = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+
     return res.status(500).json({
       success: false,
       message: "Login Failure, Please try again",
@@ -320,14 +331,16 @@ export const changePassword = async (req, res) => {
   }
 };
 
-
+// Logout
 export const logout = async (req, res) => {
   try {
+    const isProduction = process.env.NODE_ENV === "production";
+
     return res
       .clearCookie("token", {
         httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
       })
       .status(200)
       .json({
