@@ -290,107 +290,101 @@ const Catalog = () => {
 
             <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 xl:grid-cols-3">
               {filteredCourses.map((course) => (
-                <article
+                <Link
                   key={course._id}
-                  className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111A2E] transition duration-300 hover:-translate-y-1 hover:border-yellow-400/30 hover:shadow-xl hover:shadow-black/20"
+                  to={`/courses/${course._id}`}
+                  className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-offset-4 focus-visible:ring-offset-[#080F1D]"
+                  aria-label={`View details for ${course.courseName}`}
                 >
-                  {/* Thumbnail */}
-                  <Link
-                    to={`/courses/${course._id}`}
-                    className="relative block h-52 overflow-hidden bg-[#14243B]"
-                  >
-                    {course.thumbnail ? (
-                      <img
-                        src={course.thumbnail}
-                        alt={course.courseName}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <GraduationCap
-                          size={55}
-                          className="text-yellow-400/50"
+                  <article className="h-full overflow-hidden rounded-2xl border border-white/10 bg-[#111A2E] transition duration-300 group-hover:-translate-y-1 group-hover:border-yellow-400/30 group-hover:shadow-xl group-hover:shadow-black/20">
+                    {/* Thumbnail */}
+                    <div className="relative h-52 overflow-hidden bg-[#14243B]">
+                      {course.thumbnail ? (
+                        <img
+                          src={course.thumbnail}
+                          alt={course.courseName}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         />
-                      </div>
-                    )}
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <GraduationCap
+                            size={55}
+                            className="text-yellow-400/50"
+                          />
+                        </div>
+                      )}
 
-                    <span className="absolute left-4 top-4 rounded-full border border-yellow-400/20 bg-[#080F1D]/90 px-3 py-1.5 text-xs font-semibold text-yellow-400">
-                      {getCategoryName(course.category)}
-                    </span>
-                  </Link>
+                      <span className="absolute left-4 top-4 rounded-full border border-yellow-400/20 bg-[#080F1D]/90 px-3 py-1.5 text-xs font-semibold text-yellow-400">
+                        {getCategoryName(course.category)}
+                      </span>
+                    </div>
 
-                  {/* Course Details */}
-                  <div className="p-6">
-                    <Link
-                      to={`/courses/${course._id}`}
-                      className="block"
-                    >
-                      <h3 className="line-clamp-2 min-h-14 text-xl font-bold transition hover:text-yellow-400">
+                    {/* Course Details */}
+                    <div className="p-6">
+                      <h3 className="line-clamp-2 min-h-14 text-xl font-bold transition group-hover:text-yellow-400">
                         {course.courseName}
                       </h3>
-                    </Link>
 
-                    <p className="mt-3 line-clamp-2 min-h-12 text-sm leading-6 text-slate-400">
-                      {course.courseDescription}
-                    </p>
+                      <p className="mt-3 line-clamp-2 min-h-12 text-sm leading-6 text-slate-400">
+                        {course.courseDescription}
+                      </p>
 
-                    <div className="mt-5 flex items-center gap-3 border-b border-white/10 pb-5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-yellow-400/10 text-sm font-bold text-yellow-400">
-                        {course.instructor?.firstName?.charAt(0) || "I"}
+                      <div className="mt-5 flex items-center gap-3 border-b border-white/10 pb-5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-yellow-400/10 text-sm font-bold text-yellow-400">
+                          {course.instructor?.firstName?.charAt(0) || "I"}
+                        </div>
+
+                        <div>
+                          <p className="text-xs text-slate-500">
+                            Instructor
+                          </p>
+                          <p className="text-sm font-medium text-slate-300">
+                            {getInstructorName(course.instructor)}
+                          </p>
+                        </div>
                       </div>
 
-                      <div>
-                        <p className="text-xs text-slate-500">
-                          Instructor
-                        </p>
-                        <p className="text-sm font-medium text-slate-300">
-                          {getInstructorName(course.instructor)}
-                        </p>
-                      </div>
-                    </div>
+                      <div className="mt-5 flex items-center justify-between text-xs text-slate-400">
+                        <span className="flex items-center gap-1.5">
+                          <BookOpen
+                            size={15}
+                            className="text-yellow-400"
+                          />
+                          {getLessonCount(course)} Lessons
+                        </span>
 
-                    <div className="mt-5 flex items-center justify-between text-xs text-slate-400">
-                      <span className="flex items-center gap-1.5">
-                        <BookOpen
-                          size={15}
-                          className="text-yellow-400"
-                        />
-                        {getLessonCount(course)} Lessons
-                      </span>
-
-                      <span className="flex items-center gap-1.5">
-                        <Users
-                          size={15}
-                          className="text-yellow-400"
-                        />
-                        {course.studentEnrolled?.length || 0} Students
-                      </span>
-                    </div>
-
-                    <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
-                      <div>
-                        <p className="text-xs text-slate-500">
-                          Course Price
-                        </p>
-                        <p className="mt-1 text-xl font-bold text-yellow-400">
-                          {Number(course.price) === 0
-                            ? "Free"
-                            : `₹${Number(course.price).toLocaleString(
-                                "en-IN"
-                              )}`}
-                        </p>
+                        <span className="flex items-center gap-1.5">
+                          <Users
+                            size={15}
+                            className="text-yellow-400"
+                          />
+                          {course.studentEnrolled?.length || 0} Students
+                        </span>
                       </div>
 
-                      <Link
-                        to={`/courses/${course._id}`}
-                        className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-yellow-300"
-                      >
-                        View Details
-                        <ArrowRight size={16} />
-                      </Link>
+                      <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
+                        <div>
+                          <p className="text-xs text-slate-500">
+                            Course Price
+                          </p>
+
+                          <p className="mt-1 text-xl font-bold text-yellow-400">
+                            {Number(course.price) === 0
+                              ? "Free"
+                              : `₹${Number(course.price).toLocaleString(
+                                  "en-IN"
+                                )}`}
+                          </p>
+                        </div>
+
+                        <span className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-4 py-3 text-sm font-bold text-slate-950 transition group-hover:bg-yellow-300">
+                          View Details
+                          <ArrowRight size={16} />
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </article>
+                  </article>
+                </Link>
               ))}
             </div>
           </>
