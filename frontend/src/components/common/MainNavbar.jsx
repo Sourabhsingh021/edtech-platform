@@ -5,9 +5,9 @@ import {
   X,
   ChevronDown,
   LogOut,
-  UserRound,
   BookOpen,
   LayoutDashboard,
+  ShieldCheck,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -51,10 +51,36 @@ const MainNavbar = () => {
     }
   };
 
-  const dashboardLink =
-    user?.accountType === "instructor"
-      ? "/instructor/dashboard"
-      : "/student";
+  // Role-based dashboard configuration
+  const getDashboardConfig = () => {
+    switch (user?.accountType) {
+      case "admin":
+        return {
+          path: "/admin/dashboard",
+          label: "Admin Dashboard",
+          icon: <ShieldCheck size={17} />,
+        };
+
+      case "instructor":
+        return {
+          path: "/instructor/dashboard",
+          label: "Instructor Dashboard",
+          icon: <LayoutDashboard size={17} />,
+        };
+
+      case "student":
+        return {
+          path: "/student",
+          label: "My Learning",
+          icon: <BookOpen size={17} />,
+        };
+
+      default:
+        return null;
+    }
+  };
+
+  const dashboardConfig = getDashboardConfig();
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#080F1D]/95 backdrop-blur-xl">
@@ -86,10 +112,11 @@ const MainNavbar = () => {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-3 md:flex">
-
           {!isInitialized ? null : isAuthenticated && user ? (
-            <div className="relative">
-
+            <div
+              className="relative"
+              onMouseLeave={() => setIsProfileOpen(false)}
+            >
               <button
                 onClick={() => setIsProfileOpen((prev) => !prev)}
                 className="flex items-center gap-3 rounded-lg px-3 py-2 transition hover:bg-white/5"
@@ -102,6 +129,7 @@ const MainNavbar = () => {
                   <p className="text-sm font-semibold text-white">
                     {user.firstName}
                   </p>
+
                   <p className="text-xs capitalize text-slate-400">
                     {user.accountType}
                   </p>
@@ -118,22 +146,16 @@ const MainNavbar = () => {
               {/* Profile Dropdown */}
               {isProfileOpen && (
                 <div className="absolute right-0 top-14 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#111C2E] py-2 shadow-xl">
-
-                  <Link
-                    to={dashboardLink}
-                    onClick={() => setIsProfileOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-white/5 hover:text-yellow-400"
-                  >
-                    {user.accountType === "instructor" ? (
-                      <LayoutDashboard size={17} />
-                    ) : (
-                      <BookOpen size={17} />
-                    )}
-
-                    {user.accountType === "instructor"
-                      ? "Instructor Dashboard"
-                      : "My Learning"}
-                  </Link>
+                  {dashboardConfig && (
+                    <Link
+                      to={dashboardConfig.path}
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-white/5 hover:text-yellow-400"
+                    >
+                      {dashboardConfig.icon}
+                      {dashboardConfig.label}
+                    </Link>
+                  )}
 
                   <div className="my-1 border-t border-white/10" />
 
@@ -182,7 +204,6 @@ const MainNavbar = () => {
       {isMenuOpen && (
         <div className="border-t border-white/10 bg-[#080F1D] px-5 py-5 md:hidden">
           <div className="flex flex-col gap-4">
-
             {navLinks.map((link) => (
               <Link
                 key={link.name}
@@ -195,10 +216,9 @@ const MainNavbar = () => {
             ))}
 
             <div className="mt-2 border-t border-white/10 pt-4">
-
               {!isInitialized ? null : isAuthenticated && user ? (
                 <div className="flex flex-col gap-4">
-
+                  {/* User Information */}
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 font-bold text-slate-950">
                       {user.firstName?.charAt(0)?.toUpperCase() || "U"}
@@ -208,28 +228,26 @@ const MainNavbar = () => {
                       <p className="font-semibold text-white">
                         {user.firstName}
                       </p>
+
                       <p className="text-xs capitalize text-slate-400">
                         {user.accountType}
                       </p>
                     </div>
                   </div>
 
-                  <Link
-                    to={dashboardLink}
-                    onClick={() => setIsMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm text-slate-300 hover:text-yellow-400"
-                  >
-                    {user.accountType === "instructor" ? (
-                      <LayoutDashboard size={17} />
-                    ) : (
-                      <BookOpen size={17} />
-                    )}
+                  {/* Role-Based Dashboard Link */}
+                  {dashboardConfig && (
+                    <Link
+                      to={dashboardConfig.path}
+                      onClick={() => setIsMenuOpen(false)}
+                      className="flex items-center gap-2 text-sm text-slate-300 hover:text-yellow-400"
+                    >
+                      {dashboardConfig.icon}
+                      {dashboardConfig.label}
+                    </Link>
+                  )}
 
-                    {user.accountType === "instructor"
-                      ? "Instructor Dashboard"
-                      : "My Learning"}
-                  </Link>
-
+                  {/* Logout */}
                   <button
                     onClick={handleLogout}
                     className="flex items-center gap-2 text-left text-sm text-red-400"

@@ -4,24 +4,29 @@ import { Course } from "../models/course.js";
 import { RatingAndReview } from "../models/ratingAndReviews.js";
 import { withTransaction } from "../utils/withTransaction.js";
 
+const MAX_REVIEW_LENGTH = 500;
+
+const isValidObjectId = (id) =>
+  typeof id === "string" && mongoose.isValidObjectId(id);
+
+// ==========================================
+// CREATE RATING AND REVIEW
+// ==========================================
+
 export const createRatingAndReview = async (req, res) => {
   try {
     const { courseId } = req.params;
     const { rating, review } = req.body;
     const userId = req.user.id;
 
-    // Validate courseId
-    if (typeof courseId !== "string" || !mongoose.isValidObjectId(courseId)) {
+    if (!isValidObjectId(courseId)) {
       return res.status(400).json({
         success: false,
         message: "A valid course ID is required",
       });
     }
 
-    // Validate rating
     if (
-      rating === undefined ||
-      rating === null ||
       typeof rating !== "number" ||
       !Number.isInteger(rating) ||
       rating < 1 ||
@@ -33,17 +38,17 @@ export const createRatingAndReview = async (req, res) => {
       });
     }
 
-    // Validate review only if provided
-    if (review !== undefined) {
-      if (typeof review !== "string" || review.trim().length > 1000) {
-        return res.status(400).json({
-          success: false,
-          message: "Review must be a string and cannot exceed 1000 characters",
-        });
-      }
+    if (
+      typeof review !== "string" ||
+      !review.trim() ||
+      review.trim().length > MAX_REVIEW_LENGTH
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Review is required and cannot exceed 500 characters",
+      });
     }
 
-    //Check whether the user exists
     const userExists = await User.exists({ _id: userId });
 
     if (!userExists) {
@@ -53,17 +58,6 @@ export const createRatingAndReview = async (req, res) => {
       });
     }
 
-    //Check whether the course exists
-    const courseExists = await Course.exists({ _id: courseId });
-
-    if (!courseExists) {
-      return res.status(404).json({
-        success: false,
-        message: "Course not found",
-      });
-    }
-
-    //Check whether the user is enrolled
     const isEnrolled = await Course.exists({
       _id: courseId,
       studentEnrolled: userId,
@@ -76,9 +70,7 @@ export const createRatingAndReview = async (req, res) => {
       });
     }
 
-    //Create the review and update the course
     await withTransaction(async (session) => {
-      // Prevent duplicate reviews
       const existingReview = await RatingAndReview.findOne({
         user: userId,
         course: courseId,
@@ -99,7 +91,7 @@ export const createRatingAndReview = async (req, res) => {
             review: review.trim(),
           },
         ],
-        { session },
+        { session }
       );
 
       await Course.updateOne(
@@ -109,7 +101,7 @@ export const createRatingAndReview = async (req, res) => {
             ratingAndReviews: newReview._id,
           },
         },
-        { session },
+        { session }
       );
     });
 
@@ -120,6 +112,13 @@ export const createRatingAndReview = async (req, res) => {
   } catch (error) {
     console.error("Create rating and review error:", error);
 
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "You have already reviewed this course",
+      });
+    }
+
     return res.status(error.statusCode || 500).json({
       success: false,
       message: error.statusCode
@@ -129,21 +128,217 @@ export const createRatingAndReview = async (req, res) => {
   }
 };
 
+// ==========================================
+// GET COURSE REVIEWS (PAGINATION)
+// ==========================================
+
+export const getCourseReviews = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+
+    if (!isValidObjectId(courseId)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid course ID is required",
+      });
+    }
+
+    const courseExists = await Course.exists({ _id: courseId });
+
+    if (!courseExists) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found",
+      });
+    }
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(
+      20,
+      Math.max(1, parseInt(req.query.limit, 10) || 10)
+    );
+
+    const skip = (page - 1) * limit;
+
+    const [reviews, totalReviews] = await Promise.all([
+      RatingAndReview.find({ course: courseId })
+        .populate("user", "firstName lastName image")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+
+      RatingAndReview.countDocuments({ course: courseId }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Course reviews fetched successfully",
+      data: {
+        reviews,
+        pagination: {
+          currentPage: page,
+          totalPages: Math.ceil(totalReviews / limit),
+          totalReviews,
+          limit,
+          hasNextPage: page * limit < totalReviews,
+          hasPreviousPage: page > 1,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Get course reviews error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch course reviews",
+    });
+  }
+};
+
+// ==========================================
+// GET COURSE RATING STATISTICS
+// ==========================================
+
+export const getCourseRatingStats = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+
+    if (!isValidObjectId(courseId)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid course ID is required",
+      });
+    }
+
+    const courseExists = await Course.exists({ _id: courseId });
+
+    if (!courseExists) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found",
+      });
+    }
+
+    const ratingGroups = await RatingAndReview.aggregate([
+      {
+        $match: {
+          course: new mongoose.Types.ObjectId(courseId),
+        },
+      },
+      {
+        $group: {
+          _id: "$rating",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const ratingDistribution = {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0,
+    };
+
+    let totalReviews = 0;
+    let totalRating = 0;
+
+    ratingGroups.forEach((group) => {
+      ratingDistribution[group._id] = group.count;
+      totalReviews += group.count;
+      totalRating += group._id * group.count;
+    });
+
+    const averageRating =
+      totalReviews > 0
+        ? Number((totalRating / totalReviews).toFixed(1))
+        : 0;
+
+    return res.status(200).json({
+      success: true,
+      message: "Course rating statistics fetched successfully",
+      data: {
+        averageRating,
+        totalReviews,
+        ratingDistribution,
+      },
+    });
+  } catch (error) {
+    console.error("Get course rating stats error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch course rating statistics",
+    });
+  }
+};
+
+// ==========================================
+// GET LOGGED-IN STUDENT'S REVIEW
+// ==========================================
+
+export const getStudentCourseReview = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const userId = req.user.id;
+
+    if (!isValidObjectId(courseId)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid course ID is required",
+      });
+    }
+
+    const courseExists = await Course.exists({ _id: courseId });
+
+    if (!courseExists) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found",
+      });
+    }
+
+    const review = await RatingAndReview.findOne({
+      course: courseId,
+      user: userId,
+    }).lean();
+
+    return res.status(200).json({
+      success: true,
+      message: review
+        ? "Your review fetched successfully"
+        : "You have not reviewed this course yet",
+      data: review,
+    });
+  } catch (error) {
+    console.error("Get student course review error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch your review",
+    });
+  }
+};
+
+// ==========================================
+// UPDATE RATING AND REVIEW
+// ==========================================
+
 export const updateRatingAndReview = async (req, res) => {
   try {
     const { reviewId } = req.params;
     const { rating, review } = req.body;
     const userId = req.user.id;
 
-    // Validate review ID
-    if (typeof reviewId !== "string" || !mongoose.isValidObjectId(reviewId)) {
+    if (!isValidObjectId(reviewId)) {
       return res.status(400).json({
         success: false,
         message: "A valid review ID is required",
       });
     }
 
-    // Validate that at least one field is provided
     if (rating === undefined && review === undefined) {
       return res.status(400).json({
         success: false,
@@ -151,7 +346,6 @@ export const updateRatingAndReview = async (req, res) => {
       });
     }
 
-    // Validate rating if provided
     if (
       rating !== undefined &&
       (typeof rating !== "number" ||
@@ -165,18 +359,18 @@ export const updateRatingAndReview = async (req, res) => {
       });
     }
 
-    // Validate review if provided
     if (
       review !== undefined &&
-      (typeof review !== "string" || review.trim().length > 1000)
+      (typeof review !== "string" ||
+        !review.trim() ||
+        review.trim().length > MAX_REVIEW_LENGTH)
     ) {
       return res.status(400).json({
         success: false,
-        message: "Review must be a string with at most 1000 characters",
+        message: "Review must contain 1–500 characters",
       });
     }
 
-    // Find the review
     const existingReview = await RatingAndReview.findById(reviewId);
 
     if (!existingReview) {
@@ -186,7 +380,6 @@ export const updateRatingAndReview = async (req, res) => {
       });
     }
 
-    // Verify ownership
     if (existingReview.user.toString() !== userId.toString()) {
       return res.status(403).json({
         success: false,
@@ -194,7 +387,6 @@ export const updateRatingAndReview = async (req, res) => {
       });
     }
 
-    // Update only the provided fields
     if (rating !== undefined) {
       existingReview.rating = rating;
     }
@@ -220,20 +412,22 @@ export const updateRatingAndReview = async (req, res) => {
   }
 };
 
+// ==========================================
+// DELETE RATING AND REVIEW
+// ==========================================
+
 export const deleteRatingAndReview = async (req, res) => {
   try {
     const { reviewId } = req.params;
     const userId = req.user.id;
 
-    // Validate review ID
-    if (typeof reviewId !== "string" || !mongoose.isValidObjectId(reviewId)) {
+    if (!isValidObjectId(reviewId)) {
       return res.status(400).json({
         success: false,
         message: "A valid review ID is required",
       });
     }
 
-    // Find the review
     const existingReview = await RatingAndReview.findById(reviewId);
 
     if (!existingReview) {
@@ -243,7 +437,6 @@ export const deleteRatingAndReview = async (req, res) => {
       });
     }
 
-    // Verify ownership
     if (existingReview.user.toString() !== userId.toString()) {
       return res.status(403).json({
         success: false,
@@ -253,9 +446,7 @@ export const deleteRatingAndReview = async (req, res) => {
 
     const courseId = existingReview.course;
 
-    // Delete review and update course atomically
     await withTransaction(async (session) => {
-      // Recheck ownership inside the transaction
       const review = await RatingAndReview.findOne({
         _id: reviewId,
         user: userId,
@@ -269,7 +460,7 @@ export const deleteRatingAndReview = async (req, res) => {
 
       await RatingAndReview.deleteOne(
         { _id: reviewId, user: userId },
-        { session },
+        { session }
       );
 
       await Course.updateOne(
@@ -279,7 +470,7 @@ export const deleteRatingAndReview = async (req, res) => {
             ratingAndReviews: review._id,
           },
         },
-        { session },
+        { session }
       );
     });
 

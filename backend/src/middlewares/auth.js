@@ -64,7 +64,7 @@ export const isStudent = async (req, res, next) => {
 export const isInstructor = async (req, res, next) => {
   try {
     if (req.user.accountType !== "instructor") {
-      return res.status(500).json({
+      return res.status(403).json({
         success: false,
         message: "This is protected route for instructor",
       });
@@ -82,7 +82,7 @@ export const isInstructor = async (req, res, next) => {
 export const isAdmin = async (req, res, next) => {
   try {
     if (req.user.accountType !== "admin") {
-      return res.status(500).json({
+      return res.status(403).json({
         success: false,
         message: "This is protected route for admin",
       });

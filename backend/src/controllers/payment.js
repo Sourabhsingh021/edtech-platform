@@ -1,6 +1,7 @@
 import { User } from "../models/user.js";
 import { Course } from "../models/course.js";
 import { Payment } from "../models/payment.js";
+import { Notification } from "../models/notification.js";
 import razorpay from "../config/razorpay.js";
 import crypto from "node:crypto";
 import mongoose from "mongoose";
@@ -15,7 +16,6 @@ export const capturePayment = async (req, res) => {
     const { courseIds, courseId } = req.body;
     const userId = req.user?.id;
 
-    // Authentication
     if (!userId) {
       return res.status(401).json({
         success: false,
@@ -23,7 +23,6 @@ export const capturePayment = async (req, res) => {
       });
     }
 
-    // Support both new multi-course requests and old single-course requests.
     const requestedCourseIds = courseIds || (courseId ? [courseId] : null);
 
     if (
@@ -36,7 +35,6 @@ export const capturePayment = async (req, res) => {
       });
     }
 
-    // Limit the number of courses in one order.
     if (requestedCourseIds.length > 20) {
       return res.status(400).json({
         success: false,
@@ -44,7 +42,6 @@ export const capturePayment = async (req, res) => {
       });
     }
 
-    // Validate course IDs.
     const invalidIds = requestedCourseIds.some(
       (id) =>
         typeof id !== "string" ||
@@ -58,7 +55,6 @@ export const capturePayment = async (req, res) => {
       });
     }
 
-    // Prevent duplicate course IDs.
     const uniqueCourseIds = [
       ...new Set(requestedCourseIds.map((id) => id.toString())),
     ];
@@ -70,7 +66,6 @@ export const capturePayment = async (req, res) => {
       });
     }
 
-    // Fetch student.
     const user = await User.findById(userId);
 
     if (!user) {
@@ -87,7 +82,6 @@ export const capturePayment = async (req, res) => {
       });
     }
 
-    // Fetch all requested courses.
     const courses = await Course.find({
       _id: { $in: uniqueCourseIds },
     });
@@ -99,14 +93,12 @@ export const capturePayment = async (req, res) => {
       });
     }
 
-    // Preserve the order requested by the frontend.
     const courseMap = new Map(
       courses.map((course) => [course._id.toString(), course])
     );
 
     const orderedCourses = uniqueCourseIds.map((id) => courseMap.get(id));
 
-    // Validate every course.
     for (const course of orderedCourses) {
       if (course.status !== "Published") {
         return res.status(400).json({
@@ -145,7 +137,6 @@ export const capturePayment = async (req, res) => {
       }
     }
 
-    // Calculate total amount using backend prices.
     const totalAmount = orderedCourses.reduce(
       (total, course) => total + Math.round(course.price * 100),
       0
@@ -165,14 +156,12 @@ export const capturePayment = async (req, res) => {
       throw new Error("Razorpay credentials are missing");
     }
 
-    // Prepare payment items.
     const paymentItems = orderedCourses.map((course) => ({
       course: course._id,
       instructor: course.instructor,
       price: course.price,
     }));
 
-    // Create Razorpay order.
     const options = {
       amount: totalAmount,
       currency: "INR",
@@ -185,7 +174,6 @@ export const capturePayment = async (req, res) => {
 
     const orderResponse = await razorpay.orders.create(options);
 
-    // Save payment record.
     await Payment.create({
       student: user._id,
       items: paymentItems,
@@ -243,7 +231,6 @@ export const verifyPayment = async (req, res) => {
 
     const userId = req.user?.id;
 
-    // Authentication
     if (!userId) {
       return res.status(401).json({
         success: false,
@@ -251,7 +238,6 @@ export const verifyPayment = async (req, res) => {
       });
     }
 
-    // Validate request.
     if (
       typeof razorpay_order_id !== "string" ||
       typeof razorpay_payment_id !== "string" ||
@@ -280,7 +266,6 @@ export const verifyPayment = async (req, res) => {
       });
     }
 
-    // Find payment belonging to authenticated student.
     const payment = await Payment.findOne({
       razorpayOrderId: razorpay_order_id,
       student: userId,
@@ -368,7 +353,8 @@ export const verifyPayment = async (req, res) => {
     }
 
     // ======================================
-    // UPDATE PAYMENT AND ENROLL ALL COURSES
+    // UPDATE PAYMENT, ENROLL COURSES
+    // AND CREATE NOTIFICATIONS
     // ======================================
 
     const session = await mongoose.startSession();
@@ -430,6 +416,31 @@ export const verifyPayment = async (req, res) => {
           },
           { session }
         );
+
+        // ======================================
+        // CREATE INSTRUCTOR NOTIFICATIONS
+        // ======================================
+
+        const courseMap = new Map(
+          courses.map((course) => [
+            course._id.toString(),
+            course,
+          ])
+        );
+
+        const notificationDocs = payment.items.map((item) => {
+          const course = courseMap.get(item.course.toString());
+
+          return {
+            recipient: item.instructor,
+            title: "New Course Enrollment",
+            message: `${student.firstName} ${student.lastName} enrolled in your course: ${course.courseName}`,
+            type: "ENROLLMENT",
+            link: `/instructor/course-builder/${course._id}`,
+          };
+        });
+
+        await Notification.insertMany(notificationDocs, { session });
       });
     } finally {
       await session.endSession();
@@ -520,7 +531,6 @@ const synchronizeEnrollment = async (payment) => {
         throw new Error("One or more purchased courses not found");
       }
 
-      // Synchronize student enrollment.
       await User.updateOne(
         { _id: student._id },
         {
@@ -531,7 +541,6 @@ const synchronizeEnrollment = async (payment) => {
         { session }
       );
 
-      // Synchronize course enrollment.
       await Course.updateMany(
         { _id: { $in: courseIds } },
         {
@@ -547,12 +556,16 @@ const synchronizeEnrollment = async (payment) => {
   }
 };
 
+// ==========================================
+// 4. GET INSTRUCTOR EARNINGS
+// ==========================================
+
 export const getInstructorEarnings = async (req, res) => {
   try {
     const instructorId = new mongoose.Types.ObjectId(req.user.id);
 
-    // Start of the month, five months ago
     const now = new Date();
+
     const sixMonthsAgo = new Date(
       now.getFullYear(),
       now.getMonth() - 5,
@@ -577,7 +590,6 @@ export const getInstructorEarnings = async (req, res) => {
       },
       {
         $facet: {
-          // All-time earnings
           summary: [
             {
               $group: {
@@ -588,7 +600,6 @@ export const getInstructorEarnings = async (req, res) => {
             },
           ],
 
-          // Last six months
           monthlyEarnings: [
             {
               $match: {
@@ -621,7 +632,6 @@ export const getInstructorEarnings = async (req, res) => {
       totalSales: 0,
     };
 
-    // Generate all six months, including months with zero earnings
     const monthlyData = [];
 
     for (let i = 5; i >= 0; i--) {

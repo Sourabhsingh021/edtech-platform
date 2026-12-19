@@ -10,7 +10,6 @@ import {
   Heart,
   Settings,
   LogOut,
-  Bell,
   Menu,
   X,
   ChevronDown,
@@ -21,6 +20,7 @@ import toast from "react-hot-toast";
 import api from "../../services/api";
 import { logoutUser } from "../../redux/slices/authSlice";
 import { clearCart, selectCartCount } from "../../redux/slices/cartSlice";
+import NotificationBell from "../../components/common/NotificationBell";
 
 const navigation = [
   { name: "Dashboard", path: "/student/dashboard", icon: LayoutDashboard },
@@ -71,7 +71,6 @@ const StudentLayout = () => {
 
   return (
     <div className="min-h-screen bg-[#080F1D] text-white">
-
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -165,10 +164,8 @@ const StudentLayout = () => {
 
       {/* Main area */}
       <div className="min-h-screen lg:ml-72">
-
         {/* Top navbar */}
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-800 bg-[#080F1D]/95 px-5 backdrop-blur-md sm:px-8">
-
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -190,7 +187,6 @@ const StudentLayout = () => {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4">
-
             {/* Cart Icon */}
             <Link
               to="/student/cart"
@@ -207,16 +203,13 @@ const StudentLayout = () => {
             </Link>
 
             {/* Notifications */}
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="rounded-full p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
-            >
-              <Bell size={21} />
-            </button>
+            <NotificationBell />
 
             {/* Profile dropdown */}
-            <div className="relative border-l border-slate-800 pl-3 sm:pl-4">
+            <div
+              className="relative border-l border-slate-800 pl-3 sm:pl-4"
+              onMouseLeave={() => setProfileOpen(false)}
+            >
               <button
                 type="button"
                 onClick={() => setProfileOpen((prev) => !prev)}
@@ -254,10 +247,10 @@ const StudentLayout = () => {
                     type="button"
                     onClick={handleLogout}
                     disabled={loggingOut}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 disabled:opacity-50"
                   >
                     <LogOut size={16} />
-                    Logout
+                    {loggingOut ? "Logging out..." : "Logout"}
                   </button>
                 </div>
               )}

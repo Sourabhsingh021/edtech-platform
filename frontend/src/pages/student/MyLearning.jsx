@@ -7,6 +7,7 @@ import {
   Clock,
   Search,
   Sparkles,
+  Star,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -43,6 +44,14 @@ const MyLearning = () => {
     course.courseName?.toLowerCase().includes(search.toLowerCase())
   );
 
+  const completedCourses = courses.filter(
+    (course) => Number(course.progressPercentage) >= 100
+  ).length;
+
+  const inProgressCourses = courses.filter(
+    (course) => Number(course.progressPercentage) < 100
+  ).length;
+
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -53,7 +62,6 @@ const MyLearning = () => {
 
   return (
     <div className="space-y-8">
-
       {/* Hero */}
       <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-[#172A45] via-[#14243B] to-[#111A2E] p-7 sm:p-10">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-yellow-400/10 blur-3xl" />
@@ -87,7 +95,6 @@ const MyLearning = () => {
 
       {/* Statistics */}
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-
         <div className="rounded-2xl border border-white/10 bg-[#111A2E] p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-400">Enrolled Courses</p>
@@ -106,11 +113,7 @@ const MyLearning = () => {
           </div>
 
           <h2 className="mt-4 text-3xl font-bold text-white">
-            {
-              courses.filter(
-                (course) => Number(course.progressPercentage) === 100
-              ).length
-            }
+            {completedCourses}
           </h2>
         </div>
 
@@ -121,18 +124,13 @@ const MyLearning = () => {
           </div>
 
           <h2 className="mt-4 text-3xl font-bold text-white">
-            {
-              courses.filter(
-                (course) => Number(course.progressPercentage) < 100
-              ).length
-            }
+            {inProgressCourses}
           </h2>
         </div>
       </section>
 
       {/* Course Listing */}
       <section className="space-y-6">
-
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-bold text-white">
@@ -204,6 +202,8 @@ const MyLearning = () => {
                 )
               );
 
+              const isCompleted = progress >= 100;
+
               return (
                 <div
                   key={course._id}
@@ -217,8 +217,14 @@ const MyLearning = () => {
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
 
-                    <div className="absolute left-4 top-4 rounded-full border border-yellow-400/20 bg-[#111A2E]/90 px-3 py-1 text-xs font-semibold text-yellow-400 backdrop-blur">
-                      {progress === 100 ? "Completed" : "In Progress"}
+                    <div
+                      className={`absolute left-4 top-4 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur ${
+                        isCompleted
+                          ? "border-green-400/20 bg-green-400/10 text-green-400"
+                          : "border-yellow-400/20 bg-[#111A2E]/90 text-yellow-400"
+                      }`}
+                    >
+                      {isCompleted ? "Completed" : "In Progress"}
                     </div>
                   </div>
 
@@ -259,7 +265,9 @@ const MyLearning = () => {
 
                       <div className="h-2 overflow-hidden rounded-full bg-slate-800">
                         <div
-                          className="h-full rounded-full bg-yellow-400 transition-all duration-500"
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isCompleted ? "bg-green-400" : "bg-yellow-400"
+                          }`}
                           style={{ width: `${progress}%` }}
                         />
                       </div>
@@ -273,21 +281,29 @@ const MyLearning = () => {
 
                         <span className="flex items-center gap-1">
                           <Clock size={14} />
-                          {progress === 100 ? "Completed" : "Keep going"}
+                          {isCompleted ? "Completed" : "Keep going"}
                         </span>
                       </div>
                     </div>
 
-                    {/* Continue Learning */}
-                    <Link
-                      to={`/student/learn/${course._id}`}
-                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-yellow-300"
-                    >
-                      <PlayCircle size={18} />
-                      {progress === 100
-                        ? "Review Course"
-                        : "Continue Learning"}
-                    </Link>
+                    {/* Course Action */}
+                    {isCompleted ? (
+                      <Link
+                        to={`/courses/${course._id}#course-review-form`}
+                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-yellow-300"
+                      >
+                        <Star size={18} />
+                        Rate & Review
+                      </Link>
+                    ) : (
+                      <Link
+                        to={`/student/learn/${course._id}`}
+                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-yellow-300"
+                      >
+                        <PlayCircle size={18} />
+                        Continue Learning
+                      </Link>
+                    )}
                   </div>
                 </div>
               );

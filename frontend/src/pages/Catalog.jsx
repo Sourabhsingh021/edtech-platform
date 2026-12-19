@@ -27,7 +27,6 @@ const Catalog = () => {
 
         const courseData = response.data || [];
 
-        // Only display published courses.
         const publishedCourses = courseData.filter(
           (course) => course.status === "Published"
         );
@@ -44,7 +43,9 @@ const Catalog = () => {
             .map((category) =>
               typeof category === "string"
                 ? category
-                : category.name || category.categoryName || category.title
+                : category.name ||
+                  category.categoryName ||
+                  category.title
             )
             .filter(Boolean);
         });
@@ -74,9 +75,11 @@ const Catalog = () => {
   const getInstructorName = (instructor) => {
     if (!instructor) return "SkillBridge Instructor";
 
-    return `${instructor.firstName || ""} ${
-      instructor.lastName || ""
-    }`.trim() || "SkillBridge Instructor";
+    return (
+      `${instructor.firstName || ""} ${
+        instructor.lastName || ""
+      }`.trim() || "SkillBridge Instructor"
+    );
   };
 
   const filteredCourses = useMemo(() => {
@@ -86,17 +89,22 @@ const Catalog = () => {
       const matchesSearch =
         course.courseName?.toLowerCase().includes(searchText) ||
         course.courseDescription?.toLowerCase().includes(searchText) ||
-        getInstructorName(course.instructor).toLowerCase().includes(searchText);
+        getInstructorName(course.instructor)
+          .toLowerCase()
+          .includes(searchText);
 
-      const categoryNames = (Array.isArray(course.category)
-        ? course.category
-        : [course.category]
+      const categoryNames = (
+        Array.isArray(course.category)
+          ? course.category
+          : [course.category]
       )
         .filter(Boolean)
         .map((category) =>
           typeof category === "string"
             ? category
-            : category.name || category.categoryName || category.title
+            : category.name ||
+              category.categoryName ||
+              category.title
         );
 
       const matchesCategory =
@@ -107,9 +115,13 @@ const Catalog = () => {
     });
 
     if (sortBy === "price-low") {
-      result.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+      result.sort(
+        (a, b) => Number(a.price || 0) - Number(b.price || 0)
+      );
     } else if (sortBy === "price-high") {
-      result.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+      result.sort(
+        (a, b) => Number(b.price || 0) - Number(a.price || 0)
+      );
     } else if (sortBy === "name") {
       result.sort((a, b) =>
         (a.courseName || "").localeCompare(b.courseName || "")
@@ -122,7 +134,8 @@ const Catalog = () => {
   const getLessonCount = (course) => {
     return (
       course.courseContent?.reduce(
-        (total, section) => total + (section.subSection?.length || 0),
+        (total, section) =>
+          total + (section.subSection?.length || 0),
         0
       ) || 0
     );
@@ -146,7 +159,9 @@ const Catalog = () => {
           <h1 className="text-4xl font-bold sm:text-5xl lg:text-6xl">
             Discover Courses.
             <br />
-            <span className="text-yellow-400">Build Your Future.</span>
+            <span className="text-yellow-400">
+              Build Your Future.
+            </span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">
@@ -280,7 +295,10 @@ const Catalog = () => {
                   className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111A2E] transition duration-300 hover:-translate-y-1 hover:border-yellow-400/30 hover:shadow-xl hover:shadow-black/20"
                 >
                   {/* Thumbnail */}
-                  <div className="relative h-52 overflow-hidden bg-[#14243B]">
+                  <Link
+                    to={`/courses/${course._id}`}
+                    className="relative block h-52 overflow-hidden bg-[#14243B]"
+                  >
                     {course.thumbnail ? (
                       <img
                         src={course.thumbnail}
@@ -299,13 +317,18 @@ const Catalog = () => {
                     <span className="absolute left-4 top-4 rounded-full border border-yellow-400/20 bg-[#080F1D]/90 px-3 py-1.5 text-xs font-semibold text-yellow-400">
                       {getCategoryName(course.category)}
                     </span>
-                  </div>
+                  </Link>
 
                   {/* Course Details */}
                   <div className="p-6">
-                    <h3 className="line-clamp-2 min-h-14 text-xl font-bold transition group-hover:text-yellow-400">
-                      {course.courseName}
-                    </h3>
+                    <Link
+                      to={`/courses/${course._id}`}
+                      className="block"
+                    >
+                      <h3 className="line-clamp-2 min-h-14 text-xl font-bold transition hover:text-yellow-400">
+                        {course.courseName}
+                      </h3>
+                    </Link>
 
                     <p className="mt-3 line-clamp-2 min-h-12 text-sm leading-6 text-slate-400">
                       {course.courseDescription}
@@ -317,7 +340,9 @@ const Catalog = () => {
                       </div>
 
                       <div>
-                        <p className="text-xs text-slate-500">Instructor</p>
+                        <p className="text-xs text-slate-500">
+                          Instructor
+                        </p>
                         <p className="text-sm font-medium text-slate-300">
                           {getInstructorName(course.instructor)}
                         </p>
@@ -326,31 +351,41 @@ const Catalog = () => {
 
                     <div className="mt-5 flex items-center justify-between text-xs text-slate-400">
                       <span className="flex items-center gap-1.5">
-                        <BookOpen size={15} className="text-yellow-400" />
+                        <BookOpen
+                          size={15}
+                          className="text-yellow-400"
+                        />
                         {getLessonCount(course)} Lessons
                       </span>
 
                       <span className="flex items-center gap-1.5">
-                        <Users size={15} className="text-yellow-400" />
+                        <Users
+                          size={15}
+                          className="text-yellow-400"
+                        />
                         {course.studentEnrolled?.length || 0} Students
                       </span>
                     </div>
 
                     <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-5">
                       <div>
-                        <p className="text-xs text-slate-500">Course Price</p>
+                        <p className="text-xs text-slate-500">
+                          Course Price
+                        </p>
                         <p className="mt-1 text-xl font-bold text-yellow-400">
                           {Number(course.price) === 0
                             ? "Free"
-                            : `₹${Number(course.price).toLocaleString("en-IN")}`}
+                            : `₹${Number(course.price).toLocaleString(
+                                "en-IN"
+                              )}`}
                         </p>
                       </div>
 
                       <Link
-                        to="/login"
+                        to={`/courses/${course._id}`}
                         className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-4 py-3 text-sm font-bold text-slate-950 transition hover:bg-yellow-300"
                       >
-                        Enroll Now
+                        View Details
                         <ArrowRight size={16} />
                       </Link>
                     </div>
@@ -368,7 +403,8 @@ const Catalog = () => {
           <Star size={30} className="mx-auto text-yellow-400" />
 
           <h2 className="mt-5 text-3xl font-bold">
-            Start Learning with <span className="text-yellow-400">SkillBridge</span>
+            Start Learning with{" "}
+            <span className="text-yellow-400">SkillBridge</span>
           </h2>
 
           <p className="mx-auto mt-4 max-w-xl text-slate-400">

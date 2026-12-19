@@ -34,6 +34,12 @@ export const getStudentCourses = async () => {
   return response.data;
 };
 
+// Fetch public course details
+export const getPublicCourseDetails = async (courseId) => {
+  const response = await api.get(`/courses/${courseId}`);
+  return response.data;
+};
+
 // Fetch details of an enrolled course
 export const getEnrolledCourseDetails = async (courseId) => {
   const response = await api.get(`/getEnrolledCourseDetails/${courseId}`);
@@ -115,6 +121,66 @@ export const deleteCourse = async (courseId) => {
   const response = await api.post("/deleteCourse", {
     courseId,
   });
+
+  return response.data;
+};
+
+// ==========================================
+// RATINGS AND REVIEWS
+// ==========================================
+
+// Fetch course reviews with pagination
+export const getCourseReviews = async (courseId, page = 1, limit = 10) => {
+  const response = await api.get(
+    `/courses/${courseId}/reviews?page=${page}&limit=${limit}`
+  );
+
+  return response.data;
+};
+
+// Fetch course rating statistics
+export const getCourseRatingStats = async (courseId) => {
+  const response = await api.get(
+    `/courses/${courseId}/review-stats`
+  );
+
+  return response.data;
+};
+
+// Fetch logged-in student's review
+export const getStudentCourseReview = async (courseId) => {
+  const response = await api.get(
+    `/courses/${courseId}/my-review`
+  );
+
+  return response.data;
+};
+
+// Create a review
+export const createCourseReview = async (courseId, reviewData) => {
+  const response = await api.post(
+    `/courses/${courseId}/reviews`,
+    reviewData
+  );
+
+  return response.data;
+};
+
+// Update a review
+export const updateCourseReview = async (reviewId, reviewData) => {
+  const response = await api.patch(
+    `/reviews/${reviewId}`,
+    reviewData
+  );
+
+  return response.data;
+};
+
+// Delete a review
+export const deleteCourseReview = async (reviewId) => {
+  const response = await api.delete(
+    `/reviews/${reviewId}`
+  );
 
   return response.data;
 };

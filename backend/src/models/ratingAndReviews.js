@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-
 const ratingAndReviewSchema = new mongoose.Schema(
   {
     user: {
@@ -8,10 +7,10 @@ const ratingAndReviewSchema = new mongoose.Schema(
       required: true,
     },
 
-    course:{
+    course: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Course",
-      required: true
+      required: true,
     },
 
     rating: {
@@ -32,6 +31,8 @@ const ratingAndReviewSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+ratingAndReviewSchema.index({ user: 1, course: 1 }, { unique: true });
 
 export const RatingAndReview = mongoose.model(
   "RatingAndReview",

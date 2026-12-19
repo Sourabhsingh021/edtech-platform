@@ -770,6 +770,34 @@ const InstructorSettings = () => {
                   {changingPassword ? "Updating..." : "Update Password"}
                 </button>
               </form>
+
+              <div className="mt-8 max-w-xl rounded-2xl border border-white/10 bg-[#17243A] p-5 sm:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-yellow-400/15 bg-yellow-400/10">
+                      <ShieldCheck size={20} className="text-yellow-400" />
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold text-white">
+                        Can't remember your current password?
+                      </h3>
+                      <p className="mt-1 max-w-sm text-sm leading-6 text-slate-400">
+                        Reset it using your registered email address. We'll guide you through a secure verification process.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate("/forgot-password")}
+                    className="inline-flex shrink-0 items-center justify-center rounded-xl border border-yellow-400/30 bg-yellow-400/10 px-4 py-2.5 text-sm font-semibold text-yellow-400 transition hover:border-yellow-400 hover:bg-yellow-400 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-yellow-400/50 focus:ring-offset-2 focus:ring-offset-[#17243A]"
+                  >
+                    Reset password
+                    <span aria-hidden="true" className="ml-2">→</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

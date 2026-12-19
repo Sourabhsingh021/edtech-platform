@@ -17,16 +17,14 @@ import {
   getAllCategories,
 } from "../../services/courseService.js";
 
-import {
-  addToCart,
-  selectCartItems,
-} from "../../redux/slices/cartSlice.js";
+import { addToCart, selectCartItems } from "../../redux/slices/cartSlice.js";
 
 import {
   addToWishlist,
   removeFromWishlist,
   selectWishlistItems,
 } from "../../redux/slices/wishlistSlice.js";
+import { Link } from "react-router-dom";
 
 const BrowseCourses = () => {
   const dispatch = useDispatch();
@@ -74,19 +72,12 @@ const BrowseCourses = () => {
 
     if (typeof item === "string") return item;
 
-    return (
-      item.name ||
-      item.categoryName ||
-      item.title ||
-      "General"
-    );
+    return item.name || item.categoryName || item.title || "General";
   };
 
   // Add course to cart
   const handleAddToCart = (course) => {
-    const alreadyExists = cartItems.some(
-      (item) => item._id === course._id
-    );
+    const alreadyExists = cartItems.some((item) => item._id === course._id);
 
     if (alreadyExists) {
       toast.error("Course is already in your cart");
@@ -104,9 +95,7 @@ const BrowseCourses = () => {
 
   // Check whether course is in wishlist
   const isCourseWishlisted = (courseId) => {
-    return wishlistItems.some(
-      (item) => item._id === courseId
-    );
+    return wishlistItems.some((item) => item._id === courseId);
   };
 
   // Add or remove course from wishlist
@@ -152,7 +141,6 @@ const BrowseCourses = () => {
 
   return (
     <div className="space-y-8">
-
       {/* Hero Section */}
       <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-[#172A45] via-[#14243B] to-[#111A2E] p-7 sm:p-10">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-yellow-400/10 blur-3xl" />
@@ -169,8 +157,8 @@ const BrowseCourses = () => {
             </h1>
 
             <p className="mt-4 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-              Discover courses, learn new skills and take the next step
-              towards your career goals.
+              Discover courses, learn new skills and take the next step towards
+              your career goals.
             </p>
           </div>
 
@@ -234,9 +222,7 @@ const BrowseCourses = () => {
       <section>
         <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-xl font-bold text-white">
-              Available Courses
-            </h2>
+            <h2 className="text-xl font-bold text-white">Available Courses</h2>
 
             <p className="mt-1 text-sm text-slate-400">
               Find the right course for your learning journey.
@@ -372,15 +358,20 @@ const BrowseCourses = () => {
                     {/* Price and Add to Cart */}
                     <div className="mt-5 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs text-slate-500">
-                          Course Price
-                        </p>
+                        <p className="text-xs text-slate-500">Course Price</p>
 
                         <p className="mt-1 text-2xl font-bold text-white">
                           ₹{course.price}
                         </p>
                       </div>
 
+                      <Link
+                        to={`/courses/${course._id}`}
+                        className="flex items-center justify-center rounded-xl border border-yellow-400/40 px-4 py-2.5 text-sm font-semibold text-yellow-400 transition hover:bg-yellow-400 hover:text-slate-950"
+                      >
+                        View Details
+                      </Link>
+                      
                       <button
                         onClick={() => handleAddToCart(course)}
                         disabled={alreadyInCart}
@@ -390,6 +381,7 @@ const BrowseCourses = () => {
 
                         {alreadyInCart ? "Added to Cart" : "Add to Cart"}
                       </button>
+
                     </div>
                   </div>
                 </div>

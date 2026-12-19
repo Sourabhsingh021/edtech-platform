@@ -11,6 +11,7 @@ import mongoose from "mongoose";
 import { withTransaction } from "../utils/withTransaction.js";
 import { Section } from "../models/section.js";
 import {CourseProgress} from "../models/courseProgress.js"
+import { Notification } from "../models/notification.js";
 
 export const createCourse = async (req, res) => {
   let thumbnailImage;
@@ -621,9 +622,11 @@ export const publishCourse = async (req, res) => {
       });
     }
 
+    const instructorId = req.user.id;
+
     const course = await Course.findOne({
       _id: courseId,
-      instructor: req.user.id,
+      instructor: instructorId,
     }).populate({
       path: "courseContent",
       populate: {
@@ -648,7 +651,7 @@ export const publishCourse = async (req, res) => {
 
     // Check whether course has lessons
     const hasLessons = course.courseContent.some(
-      (section) => section.subSection.length > 0,
+      (section) => section.subSection.length > 0
     );
 
     if (!hasLessons) {
@@ -658,8 +661,57 @@ export const publishCourse = async (req, res) => {
       });
     }
 
+    // Prevent duplicate notifications if already published
+    const isAlreadyPublished = course.status === "Published";
+
     course.status = "Published";
     await course.save();
+
+    // Notify students only when the course is published for the first time
+    if (!isAlreadyPublished) {
+      try {
+        // Find other courses belonging to this instructor
+        const instructorCourses = await Course.find({
+          instructor: instructorId,
+          _id: { $ne: course._id },
+        }).select("studentEnrolled");
+
+        // Collect unique enrolled student IDs
+        const studentIds = new Set();
+
+        instructorCourses.forEach((instructorCourse) => {
+          instructorCourse.studentEnrolled.forEach((studentId) => {
+            const id = studentId.toString();
+
+            // Do not notify the instructor
+            if (id !== instructorId.toString()) {
+              studentIds.add(id);
+            }
+          });
+        });
+
+        // Create notifications for eligible students
+        if (studentIds.size > 0) {
+          const notifications = Array.from(studentIds).map(
+            (studentId) => ({
+              recipient: studentId,
+              title: "New Course Published",
+              message: `Your instructor has published a new course: ${course.courseName}`,
+              type: "COURSE_PUBLISHED",
+              link: "/student/courses",
+            })
+          );
+
+          await Notification.insertMany(notifications);
+        }
+      } catch (notificationError) {
+        // Publishing should succeed even if notification creation fails
+        console.error(
+          "Course published, but notifications could not be created:",
+          notificationError
+        );
+      }
+    }
 
     return res.status(200).json({
       success: true,
@@ -812,6 +864,61 @@ export const getStudentCourses = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch student courses",
+    });
+  }
+};
+
+// ==========================================
+// PUBLIC COURSE DETAILS
+// ==========================================
+
+export const getPublicCourseDetails = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+
+    if (!mongoose.isValidObjectId(courseId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid course ID is required",
+      });
+    }
+
+    const course = await Course.findOne({
+      _id: courseId,
+      status: "Published",
+    })
+      .populate({
+        path: "instructor",
+        select: "firstName lastName image",
+      })
+      .populate("category")
+      .populate({
+        path: "ratingAndReviews",
+        populate: {
+          path: "user",
+          select: "firstName lastName image",
+        },
+      })
+      .lean();
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Course details fetched successfully",
+      data: course,
+    });
+  } catch (error) {
+    console.error("Get public course details error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch course details",
     });
   }
 };

@@ -10,7 +10,6 @@ import {
   PlusCircle,
   Settings,
   LogOut,
-  Bell,
   Menu,
   X,
   ChevronDown,
@@ -19,6 +18,7 @@ import {
 import toast from "react-hot-toast";
 import api from "../../services/api";
 import { logoutUser } from "../../redux/slices/authSlice";
+import NotificationBell from "../../components/common/NotificationBell";
 
 const navigation = [
   { name: "My Profile", path: "/instructor/profile", icon: UserRound },
@@ -37,7 +37,9 @@ const InstructorLayout = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  const fullName = [user?.firstName, user?.lastName]
+    .filter(Boolean)
+    .join(" ");
 
   const initials = [user?.firstName?.[0], user?.lastName?.[0]]
     .filter(Boolean)
@@ -173,6 +175,7 @@ const InstructorLayout = () => {
               <h1 className="text-lg font-bold sm:text-xl">
                 Instructor Workspace
               </h1>
+
               <p className="hidden text-xs text-slate-500 sm:block">
                 Manage your profile and teaching activities
               </p>
@@ -180,16 +183,14 @@ const InstructorLayout = () => {
           </div>
 
           <div className="flex items-center gap-4">
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="rounded-full p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
-            >
-              <Bell size={21} />
-            </button>
+            {/* Notifications */}
+            <NotificationBell />
 
             {/* Profile dropdown */}
-            <div className="relative border-l border-slate-800 pl-4">
+            <div
+              className="relative border-l border-slate-800 pl-4"
+              onMouseLeave={() => setProfileOpen(false)}
+            >
               <button
                 type="button"
                 onClick={() => setProfileOpen((prev) => !prev)}
@@ -200,6 +201,7 @@ const InstructorLayout = () => {
                   <p className="text-sm font-semibold">
                     {fullName || "Instructor"}
                   </p>
+
                   <p className="text-xs capitalize text-slate-400">
                     {user?.accountType}
                   </p>

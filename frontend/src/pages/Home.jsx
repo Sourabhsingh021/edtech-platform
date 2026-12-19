@@ -272,7 +272,7 @@ const Home = () => {
                       </div>
 
                       <Link
-                        to={`/course/${course._id}`}
+                        to={`/courses/${course._id}`}
                         className="flex items-center gap-2 text-sm font-semibold text-yellow-400 hover:text-yellow-300"
                       >
                         View Course

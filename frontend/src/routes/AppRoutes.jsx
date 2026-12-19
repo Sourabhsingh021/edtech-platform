@@ -37,6 +37,15 @@ import Wishlist from "../pages/student/Wishlist.jsx";
 import Settings from "../pages/student/Settings.jsx";
 import Catalog from "../pages/Catalog.jsx";
 import InstructorSettings from "../pages/instructor/InstructorSettings.jsx";
+import CourseDetails from "../pages/CourseDetails.jsx";
+import AdminLayout from "../pages/admin/AdminLayout.jsx";
+import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
+import ManageCategories from "../pages/admin/ManageCategories.jsx";
+import ManageUsers from "../pages/admin/ManageUsers.jsx";
+import ManageCourses from "../pages/admin/ManageCourses.jsx";
+import ManagePayments from "../pages/admin/ManagePayments.jsx";
+import ManageReviews from "../pages/admin/ManageReviews.jsx";
+import AdminSettings from "../pages/admin/AdminSettings.jsx";
 
 const AppRoutes = () => {
   return (
@@ -48,7 +57,7 @@ const AppRoutes = () => {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/catalog" element={<Catalog />} />
-
+        <Route path="/courses/:courseId" element={<CourseDetails />} />
         {/* Authentication Pages */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
@@ -83,6 +92,18 @@ const AppRoutes = () => {
           <Route path="wishlist" element={<Wishlist />} />
           <Route path="settings" element={<Settings />} />
         </Route>
+      </Route>
+
+      {/* Admin Routes */}
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="categories" element={<ManageCategories />} />
+        <Route path="users" element={<ManageUsers />} />
+        <Route path="courses" element={<ManageCourses />} />
+        <Route path="payments" element={<ManagePayments />} />
+        <Route path="reviews" element={<ManageReviews />} />
+        <Route path="settings" element={<AdminSettings />} />
       </Route>
 
       {/* 404 */}
