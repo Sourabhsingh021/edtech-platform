@@ -21,14 +21,14 @@
     "express-fileupload": "^1.5.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.2",
-    "nodemailer": "^10.1.7",
     "otp-generator": "^4.0.1",
-    "razorpay": "^2.9.8"
+    "razorpay": "^2.9.8",
+    "resend": "^6.51.2"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
   },
   "overrides": {
-  "minimatch": "11.0.19"
-}
+    "minimatch": "11.0.19"
+  }
 }

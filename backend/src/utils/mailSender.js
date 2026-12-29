@@ -1,27 +1,26 @@
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 import "dotenv/config";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 const mailSender = async (email, title, body) => {
   try {
-    const transporter = nodemailer.createTransport({
-      host: process.env.MAIL_HOST,
-      port: Number(process.env.MAIL_PORT),
-      secure: true,
-      auth: {
-        user: process.env.MAIL_USER,
-        pass: process.env.MAIL_PASS,
-      },
-    });
-    const info = await transporter.sendMail({
-      from: `"EdTech Platform" <${process.env.MAIL_USER}>`,
+    const { data, error } = await resend.emails.send({
+      from: "SkillBridge <onboarding@resend.dev>",
       to: email,
       subject: title,
-      text: body,
       html: body,
     });
-    return info;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    console.log("Email sent successfully:", data.id);
+    return data;
+
   } catch (error) {
-    console.error("Error while sending the mail:", error);
+    console.error("Error sending email:", error);
     throw error;
   }
 };
